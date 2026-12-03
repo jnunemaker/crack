@@ -38,7 +38,12 @@ module Crack
         # on 1.9.2 without blowing up.
         # see http://stackoverflow.com/questions/1224204/ruby-mechanize-getting-force-encoding-exception for a similar issue
         str.force_encoding('UTF-8') if defined?(Encoding) && str.respond_to?(:force_encoding)
-        str.gsub(/\\u0000/, "").gsub(/\\[u|U]([0-9a-fA-F]{4})/) { [$1.hex].pack("U") }
+        str.gsub(/\\u0000/, "")
+           .gsub(/\\[uU]([dD][89abAB][0-9a-fA-F]{2})\\[uU]([dD][c-fC-F][0-9a-fA-F]{2})/) {
+             # UTF-16 surrogate pair, e.g. "\\ud83d\\ude00" => U+1F600
+             [0x10000 + (($1.hex - 0xD800) << 10) + ($2.hex - 0xDC00)].pack("U")
+           }
+           .gsub(/\\[u|U]([0-9a-fA-F]{4})/) { [$1.hex].pack("U") }
       end
 
       # matches YAML-formatted dates
