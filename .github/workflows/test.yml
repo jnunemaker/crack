@@ -32,12 +32,14 @@ jobs:
           - ruby: 3.3
           - ruby: 3.4
           - ruby: "4.0"
+          - ruby: 4.1
           - ruby: head
             allow_failures: "allow failures"
 
           - ruby: jruby-9.3
           - ruby: jruby-9.4
           - ruby: jruby-10.0
+          - ruby: jruby-10.1
           - ruby: jruby-head
             allow_failures: "allow failures"
     steps:
