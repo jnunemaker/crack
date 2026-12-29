@@ -8,7 +8,7 @@ Really simple JSON and XML parsing, ripped from Merb and Rails. The XML parser i
 
 ## compatibility
 
-* Ruby 2.x
+* Ruby 2.3+
 * Ruby 3.x
 * Ruby 4.x
 
