@@ -60,6 +60,11 @@ describe "JSON Parsing" do
     refute_instance_of(Foo, Crack::JSON.parse("# '---/\n--- !ruby/object:Foo\n  foo: bar"))
   end
 
+  it "decodes UTF-16 surrogate pairs into a single character" do
+    json = '{"a":"' + "\\" + 'ud83d' + "\\" + 'ude00 ok"}'
+    assert_equal({"a" => "\u{1F600} ok"}, Crack::JSON.parse(json))
+  end
+
   it "raise error for failed decoding" do
     assert_raises(Crack::ParseError) {
       Crack::JSON.parse(%({: 1}))
