@@ -3,6 +3,9 @@ require 'test_helper'
 
 describe "JSON Parsing" do
   TESTS = {
+    %q({"winstrom":{"widget":[{"name":"John Ďoe","age":"3.14"}]}}) => {"winstrom" => {"widget" => [{"name" => "John Ďoe", "age" => "3.14"}]}},
+    %q({"名字":"小明","icons":["😀","🌍"],"count":2}) => {"名字" => "小明", "icons" => ["😀", "🌍"], "count" => 2},
+    %q({"城市":"北京","date":"2016-01-25","time":"2007-01-01T01:12:34Z"}) => {"城市" => "北京", "date" => Date.new(2016, 1, 25), "time" => Time.utc(2007, 1, 1, 1, 12, 34)},
     %q({"data": "G\u00fcnter"})                   => {"data" => "Günter"},
 		%q({"html": "\u003Cdiv\\u003E"})              => {"html" => "<div>"},
     %q({"returnTo":{"\/categories":"\/"}})        => {"returnTo" => {"/categories" => "/"}},

@@ -46,7 +46,11 @@ module Crack
 
       # Ensure that ":" and "," are always followed by a space
       def self.convert_json_to_yaml(json) #:nodoc:
-        json = String.new(json) #can't modify a frozen string
+        # StringScanner reports byte offsets. Use byte indexing on a mutable
+        # copy until the separators and timestamp markers are in place.
+        json = String.new(json)
+        encoding = json.encoding
+        json.force_encoding(Encoding::BINARY)
         scanner, quoting, marks, pos, date_starts, date_ends = StringScanner.new(json), false, [], nil, [], []
         while scanner.scan_until(/(\\['"]|['":,\/\\]|\\.)/)
           case char = scanner[1]
@@ -79,7 +83,7 @@ module Crack
         end
 
         if marks.empty?
-          json.gsub(/\\\//, '/')
+          output = json
         else
           left_pos  = marks.clone.unshift(-1)
           right_pos = marks << json.length
@@ -90,9 +94,9 @@ module Crack
           output = output * " "
 
           format_dates(output, date_starts, date_ends)
-          output.gsub!(/\\\//, '/')
-          output
         end
+        output.gsub!(/\\\//, '/')
+        output.force_encoding(encoding)
       end
 
       def self.format_dates(output, date_starts, date_ends)
