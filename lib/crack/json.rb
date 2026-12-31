@@ -46,7 +46,11 @@ module Crack
 
       # Ensure that ":" and "," are always followed by a space
       def self.convert_json_to_yaml(json) #:nodoc:
-        json = String.new(json) #can't modify a frozen string
+        # StringScanner reports byte offsets. Use byte indexing on a mutable
+        # copy until the separators and timestamp markers are in place.
+        json = String.new(json)
+        encoding = json.encoding
+        json.force_encoding(Encoding::BINARY)
         scanner, quoting, marks, pos, date_starts, date_ends = StringScanner.new(json), false, [], nil, [], []
         while scanner.scan_until(/(\\['"]|['":,\/\\]|\\.)/)
           case char = scanner[1]
@@ -55,10 +59,9 @@ module Crack
               quoting = char
               pos = scanner.pos
             elsif quoting == char
-              if json[pos..scanner.pos-2] =~ DATE_REGEX
-                # found a date, track the exact positions of the quotes so we can remove them later.
-                # oh, and increment them for each current mark, each one is an extra padded space that bumps
-                # the position in the final YAML output
+              # A quoted object key must stay a string, even if it looks like a date.
+              if json[pos..scanner.pos-2] =~ DATE_REGEX && !scanner.check(/\s*:/)
+                # Account for the spaces added after preceding separators.
                 total_marks = marks.size
                 date_starts << pos+total_marks
                 date_ends << scanner.pos+total_marks
@@ -79,7 +82,7 @@ module Crack
         end
 
         if marks.empty?
-          json.gsub(/\\\//, '/')
+          output = json
         else
           left_pos  = marks.clone.unshift(-1)
           right_pos = marks << json.length
@@ -90,22 +93,18 @@ module Crack
           output = output * " "
 
           format_dates(output, date_starts, date_ends)
-          output.gsub!(/\\\//, '/')
-          output
         end
+        output.gsub!(/\\\//, '/')
+        output.force_encoding(encoding)
       end
 
       def self.format_dates(output, date_starts, date_ends)
         if YAML.constants.include?('Syck')
           (date_starts + date_ends).each { |i| output[i-1] = ' ' }
         else
-          extra_chars_to_be_added = 0
-          timestamp_marker = '!!timestamp '
-          timestamp_marker_size = timestamp_marker.size
-
-          date_starts.each do |i|
-            output[i-2+extra_chars_to_be_added] = timestamp_marker
-            extra_chars_to_be_added += timestamp_marker_size - 1
+          # Insert before the opening quote, working backwards to keep offsets valid.
+          date_starts.reverse_each do |i|
+            output.insert(i - 1, '!!timestamp ')
           end
         end
       end
